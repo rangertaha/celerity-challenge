@@ -1,13 +1,8 @@
-"""
-WSGI config for celerity-challenge project.
+"""WSGI config for celerity-challenge."""
 
-"""
-# Standard lib imports
 import os
 
-# Third party imports
 from django.core.wsgi import get_wsgi_application
-
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "celeritychallenge.settings")
 

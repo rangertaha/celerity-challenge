@@ -1,11 +1,9 @@
+from django.urls import path
 
-# Third party imports
-from django.conf.urls import url
-
-# Local imports
 from .views import RomanNumeralsView
 
+app_name = "demo"
 
 urlpatterns = [
-    url(r'^$', RomanNumeralsView.as_view(), name='demo')
+    path("", RomanNumeralsView.as_view(), name="demo"),
 ]
