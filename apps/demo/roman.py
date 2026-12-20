@@ -1,72 +1,104 @@
-"""
+"""Converting between integers and Roman numerals."""
 
-"""
-rom_table = (
-    (0, ''), (1, 'I'), (4, 'IV'), (5, 'V'), (9, 'IX'), (10, 'X'), (40, 'XL'),
-    (50, 'L'), (90, 'XC'), (100, 'C'), (400, 'CD'), (500, 'D'), (900, 'CM'),
-    (1000, 'M')
+from __future__ import annotations
+
+import builtins
+from typing import Any
+
+MIN_VALUE = 1
+MAX_VALUE = 3999
+
+ROMAN_TABLE = (
+    (1000, "M"),
+    (900, "CM"),
+    (500, "D"),
+    (400, "CD"),
+    (100, "C"),
+    (90, "XC"),
+    (50, "L"),
+    (40, "XL"),
+    (10, "X"),
+    (9, "IX"),
+    (5, "V"),
+    (4, "IV"),
+    (1, "I"),
 )
 
 
-class RomanNumeral(object):
-    """
+def to_roman(number: int) -> str:
+    """Return ``number`` (1 to 3999) as a Roman numeral."""
+    if isinstance(number, bool) or not isinstance(number, int):
+        raise TypeError(f"expected an int, got {type(number).__name__}")
+    if not MIN_VALUE <= number <= MAX_VALUE:
+        raise ValueError(f"number is outside {MIN_VALUE} to {MAX_VALUE}")
+    parts = []
+    for value, chars in ROMAN_TABLE:
+        count, number = divmod(number, value)
+        parts.append(chars * count)
+    return "".join(parts)
 
+
+def from_roman(numeral: str) -> int:
+    """Return the value of a Roman numeral such as ``"MCMXCVIII"``.
+
+    Case and surrounding whitespace are ignored. Numerals that aren't in
+    standard form, like ``"IIII"`` or ``"IM"``, raise ``ValueError``.
     """
-    def __init__(self, x):
-        if isinstance(x, int):
-            self.x = x
-        if isinstance(x, str):
-            self.x = self.__rom_to_int(x)
+    if not isinstance(numeral, str):
+        raise TypeError(f"expected a str, got {type(numeral).__name__}")
+    text = numeral.strip()
+    # upper() would turn the dotless i (U+0131) into "I".
+    text = text.upper() if text.isascii() else ""
+    total = 0
+    pos = 0
+    for value, chars in ROMAN_TABLE:
+        while text.startswith(chars, pos):
+            total += value
+            pos += len(chars)
+    # Reading greedily accepts things like "IIII"; only the standard form round-trips.
+    if not text or pos != len(text) or total > MAX_VALUE or to_roman(total) != text:
+        shown = numeral if len(numeral) <= 20 else numeral[:20] + "..."
+        raise ValueError(f"{shown!r} is not a valid Roman numeral")
+    return total
+
+
+class RomanNumeral:
+    """A number that can be read as an int or as a Roman numeral."""
+
+    def __init__(self, value: builtins.int | str) -> None:
+        if isinstance(value, str):
+            self.x = from_roman(value)
+        else:
+            to_roman(value)
+            self.x = value
 
     @property
-    def int(self):
-        """Returns the integer"""
+    def int(self) -> builtins.int:
         return self.x
 
     @property
-    def rom(self):
-        """Returns the roman numeral"""
-        return self.__int_to_rom(self.x)
+    def rom(self) -> str:
+        return to_roman(self.x)
 
-    def __highest_value(self, s):
-        """Returns the highest value object from the lookup table or the value
-        of the character if available.
+    def __add__(self, other: Any) -> builtins.int:
+        if isinstance(other, RomanNumeral):
+            return self.x + other.x
+        if isinstance(other, int) and not isinstance(other, bool):
+            return self.x + other
+        return NotImplemented
 
-        """
-        for value, chars in sorted(rom_table, reverse=True):
-            if isinstance(s, str) and s.startswith(chars):
-                return chars, value
-            elif isinstance(s, int) and (s - value) >= 0:
-                return chars, value
+    __radd__ = __add__
 
-    def __int_to_rom(self, n, c=''):
-        """Converting from integer to roman numerals"""
-        chars, value = self.__highest_value(n)
-        c += chars
-        if (n - value) > 0:
-            return self.__int_to_rom((n - value), c)
-        else:
-            return c
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, RomanNumeral):
+            return self.x == other.x
+        return NotImplemented
 
-    def __rom_to_int(self, s, i=0):
-        """Converting from roman numerals to integer """
-        chars, value = self.__highest_value(s)
-        i += value
-        s = s[len(chars):]
-        if len(s) > 0:
-            return self.__rom_to_int(s, i)
-        else:
-            return i
+    def __hash__(self) -> builtins.int:
+        return hash(self.x)
 
-    def __add__(self, other):
-        return self.x + other
+    def __str__(self) -> str:
+        return self.rom
 
-    def __repr__(self):
-        return self.__int_to_rom(self.x)
-
-    def is_valid(self):
-        """
-        Checking for roman numbers from the lookup table that are not in
-        order highest to lowest
-        """
-        pass
+    def __repr__(self) -> str:
+        return f"RomanNumeral({self.x})"
